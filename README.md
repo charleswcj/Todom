@@ -45,9 +45,20 @@ bun run dev
 │   ├── storage.js   # localStorage 读写封装与数据校验
 │   └── app.js       # 状态管理、DOM 渲染与事件处理
 ├── server.js        # 零依赖本地静态服务器（仅开发预览用）
+├── scripts/
+│   └── build.js     # 构建脚本：把静态文件复制到 dist/
+├── vercel.json      # Vercel 部署配置
 ├── docs/            # README 使用的界面截图
-└── package.json     # 只保留 bun run dev 脚本
+└── package.json     # bun run dev / build 脚本
 ```
+
+## 构建与部署
+
+```bash
+bun run build
+```
+
+构建脚本会把运行时需要的 `index.html`、`styles.css`、`js/` 复制到 `dist/`，可直接交给任意静态托管平台。仓库自带的 `vercel.json` 已指定构建命令与输出目录，推送到 GitHub 后由 Vercel 自动部署即可。
 
 ## 核心原理
 
