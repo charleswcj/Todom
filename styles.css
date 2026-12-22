@@ -1,0 +1,530 @@
+/* ============================================================
+   待办清单样式 —— 简约风格
+   设计原则：暖灰底 + 纯白卡片 + 单一强调色，用留白与细线区分层次
+   学习点：
+   1. box-sizing: border-box —— width 包含 padding 与 border
+   2. CSS 自定义属性（变量）统一颜色、圆角、间距
+   3. 自定义复选框：appearance: none + ::after 伪元素绘制勾
+   4. Flex 布局 + 媒体查询实现响应式
+   5. :focus-visible 与 prefers-reduced-motion 尊重用户设置
+   ============================================================ */
+
+/* ---------- 变量 ---------- */
+:root {
+  --color-bg: #f4f4f1;
+  --color-surface: #ffffff;
+  --color-surface-muted: #fafaf8;
+  --color-text: #18181b;
+  --color-muted: #71717a;
+  --color-border: #e4e4e7;
+  --color-border-strong: #d4d4d8;
+  --color-accent: #2563eb;
+  --color-accent-dark: #1d4ed8;
+  --color-accent-soft: #eff6ff;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-card: 0 1px 2px rgba(24, 24, 27, 0.04), 0 16px 40px -16px rgba(24, 24, 27, 0.16);
+  --shadow-raised: 0 1px 3px rgba(24, 24, 27, 0.12);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --transition: 0.16s ease;
+}
+
+/* ---------- 盒模型重置：所有元素的宽高都包含 padding 和 border ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-5) var(--space-4);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 整体容器 ---------- */
+.app {
+  /* min() 让容器在窄屏收缩、宽屏不超过 36rem */
+  width: min(100%, 36rem);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  background: var(--color-surface);
+  border: 1px solid rgba(24, 24, 27, 0.06);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- 头部 ---------- */
+.app__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.app__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* 标题前的小圆点，作为全页唯一的强调色点缀 */
+.app__title::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.app__count {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+/* ---------- 添加表单 ---------- */
+.todo-form {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.todo-form__input {
+  flex: 1 1 auto;
+  /* min-width: 0 防止输入框在 flex 容器中撑破布局 */
+  min-width: 0;
+  padding: 0.75rem 0.875rem;
+  /* 16px 可避免 iOS Safari 聚焦输入框时自动放大页面 */
+  font-size: 1rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.todo-form__input::placeholder {
+  color: #a1a1aa;
+}
+
+.todo-form__input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.todo-form__input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+/* ---------- 按钮 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #fff;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--transition), transform 0.1s ease;
+}
+
+.btn--primary {
+  background: var(--color-accent);
+}
+
+.btn--primary:hover {
+  background: var(--color-accent-dark);
+}
+
+.btn--primary:active {
+  transform: translateY(1px);
+}
+
+/* 表单错误提示 */
+.form-error {
+  margin: 0 0 var(--space-3);
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+}
+
+/* ---------- 工具栏：筛选与批量操作 ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+/* 分段控制器：灰底胶囊里选中项浮起为白色小卡片 */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: #f4f4f5;
+  border-radius: var(--radius-sm);
+}
+
+.filter {
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition), box-shadow var(--transition);
+}
+
+.filter:hover {
+  color: var(--color-text);
+}
+
+.filter[aria-pressed='true'] {
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.text-btn {
+  min-height: 34px;
+  padding: 0 var(--space-2);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: color var(--transition), background-color var(--transition);
+}
+
+.text-btn:hover:not(:disabled) {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.text-btn:disabled {
+  color: #d4d4d8;
+  cursor: not-allowed;
+}
+
+/* ---------- 列表：一个整体容器 + 行间细分割线 ---------- */
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  transition: background-color var(--transition);
+}
+
+.todo-item + .todo-item {
+  border-top: 1px solid var(--color-border);
+}
+
+.todo-item:hover {
+  background: var(--color-surface-muted);
+}
+
+.todo-item.is-editing {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  background: var(--color-accent-soft);
+}
+
+.todo-item__main {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  cursor: pointer;
+}
+
+/* 自绘圆形复选框：隐藏原生外观，用伪元素画勾 */
+.todo-item__checkbox {
+  position: relative;
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+.todo-item__checkbox:hover {
+  border-color: var(--color-accent);
+}
+
+.todo-item__checkbox:checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.todo-item__checkbox::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.25rem;
+  height: 0.5rem;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  opacity: 0;
+  transform: translate(-50%, -60%) rotate(45deg);
+  transition: opacity var(--transition);
+}
+
+.todo-item__checkbox:checked::after {
+  opacity: 1;
+}
+
+.todo-item__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  transition: color var(--transition);
+}
+
+.todo-item.is-completed .todo-item__text {
+  color: var(--color-muted);
+  text-decoration: line-through;
+  text-decoration-color: #a1a1aa;
+}
+
+.todo-item__edit-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: 7px;
+}
+
+.todo-item__edit-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.todo-item__edit-input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.todo-item__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.todo-item__action {
+  min-height: 34px;
+  padding: 0 var(--space-2);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: color var(--transition), background-color var(--transition), opacity var(--transition);
+}
+
+.todo-item__action:hover {
+  color: var(--color-accent-dark);
+  background: var(--color-accent-soft);
+}
+
+.todo-item__action.is-danger:hover {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+/* 桌面端悬停 / 键盘聚焦时才显示操作按钮，触屏设备则始终显示 */
+@media (hover: hover) and (pointer: fine) {
+  .todo-item__action {
+    opacity: 0;
+  }
+
+  .todo-item:hover .todo-item__action,
+  .todo-item:focus-within .todo-item__action,
+  .todo-item.is-editing .todo-item__action {
+    opacity: 1;
+  }
+}
+
+/* ---------- 空状态 ---------- */
+.empty-state {
+  margin: 0;
+  padding: 2.5rem var(--space-4);
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+  background: var(--color-surface-muted);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+/* ---------- 底部提示 ---------- */
+.app__hint {
+  margin: var(--space-5) 0 0;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #a1a1aa;
+}
+
+/* ---------- 键盘焦点可见性 ---------- */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.todo-form__input:focus-visible,
+.todo-item__edit-input:focus-visible {
+  outline: none;
+}
+
+/* ---------- 屏幕阅读器专用文本（视觉隐藏但保留可访问性） ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 响应式：窄屏下纵向堆叠 ---------- */
+@media (max-width: 480px) {
+  body {
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .app {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  .app__header {
+    margin-bottom: var(--space-4);
+  }
+
+  .todo-form {
+    flex-direction: column;
+  }
+
+  .btn--primary {
+    width: 100%;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filters {
+    justify-content: space-between;
+  }
+
+  .filter {
+    flex: 1 1 auto;
+  }
+
+  .text-btn {
+    align-self: flex-end;
+  }
+
+  .todo-item {
+    padding: var(--space-3);
+  }
+
+  .todo-item.is-editing {
+    flex-wrap: wrap;
+  }
+
+  .todo-item__edit-input {
+    flex-basis: 100%;
+  }
+
+  .todo-item__actions {
+    margin-left: auto;
+  }
+
+  /* 小屏触控目标放大到 44px 左右 */
+  .todo-item__action,
+  .text-btn {
+    min-height: 40px;
+  }
+}
+
+/* ---------- 尊重用户的减少动画偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
